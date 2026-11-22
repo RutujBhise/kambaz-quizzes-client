@@ -1,15 +1,18 @@
 import { FaCheckCircle, FaPencilAlt, FaTrash } from "react-icons/fa";
 import { BsPlus } from "react-icons/bs";
 import { IoEllipsisVertical } from "react-icons/io5";
+import * as client from "../../client";
 import { useModulesStore } from "../../../store/modulesStore";
 
-export default function ModuleControlButtons({
-  moduleId,
-}: {
-  moduleId: string;
-}) {
+export default function ModuleControlButtons({ moduleId }: { moduleId: string }) {
   const deleteModule = useModulesStore((state) => state.deleteModule);
   const editModule = useModulesStore((state) => state.editModule);
+
+  const onRemoveModule = async () => {
+    await client.deleteModule(moduleId);
+    deleteModule(moduleId);
+  };
+
   return (
     <div className="flex items-center gap-2">
       <FaPencilAlt
@@ -19,7 +22,7 @@ export default function ModuleControlButtons({
       />
       <FaTrash
         className="cursor-pointer text-red-600"
-        onClick={() => deleteModule(moduleId)}
+        onClick={onRemoveModule}
         title="Delete module"
       />
       <FaCheckCircle className="text-green-600" />
