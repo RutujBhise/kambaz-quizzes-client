@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import * as client from "../../../client";
 import {
   emptyAssignment,
   useAssignmentsStore,
@@ -16,22 +17,40 @@ export default function AssignmentEditor() {
   const { cid, aid } = useParams();
   const courseId = String(cid);
   const assignmentId = String(aid);
+  const isNew = assignmentId === "new";
   const router = useRouter();
-  const existing = useAssignmentsStore((state) =>
-    state.assignments.find((a) => a._id === assignmentId),
-  );
   const addAssignment = useAssignmentsStore((state) => state.addAssignment);
   const updateAssignment = useAssignmentsStore((state) => state.updateAssignment);
-  const [draft, setDraft] = useState<Assignment>(
-    () => existing ?? emptyAssignment(courseId),
+  const cached = useAssignmentsStore((state) =>
+    state.assignments.find((a) => a._id === assignmentId),
   );
+  const [draft, setDraft] = useState<Assignment>(() => cached ?? emptyAssignment(courseId));
   const listUrl = `/courses/${courseId}/assignments`;
 
-  const save = () => {
-    if (existing) {
-      updateAssignment({ ...draft, course: courseId });
+  // A refresh empties the cache, so read this assignment from the server.
+  useEffect(() => {
+    if (isNew || cached) return;
+    client
+      .findAssignmentsForCourse(courseId)
+      .then((assignments: Assignment[]) => {
+        const found = assignments.find((a) => a._id === assignmentId);
+        if (found) setDraft(found);
+      })
+      .catch(() => undefined);
+  }, [isNew, cached, courseId, assignmentId]);
+
+  const save = async () => {
+    if (isNew) {
+      const created = await client.createAssignmentForCourse(courseId, {
+        ...draft,
+        _id: undefined,
+        course: courseId,
+      });
+      addAssignment(created);
     } else {
-      addAssignment({ ...draft, course: courseId });
+      const updates = { ...draft, course: courseId };
+      const saved = await client.updateAssignment(updates);
+      if (saved) updateAssignment(saved);
     }
     router.push(listUrl);
   };
@@ -49,7 +68,7 @@ export default function AssignmentEditor() {
           className={field}
         />
         <p id="wd-assignment-id" className="mt-1 text-sm text-neutral-600">
-          Assignment id: {existing ? assignmentId : "(new)"}
+          Assignment id: {isNew ? "(new)" : assignmentId}
         </p>
       </div>
 
@@ -75,9 +94,7 @@ export default function AssignmentEditor() {
             id="wd-points"
             type="number"
             value={draft.points}
-            onChange={(e) =>
-              setDraft({ ...draft, points: parseInt(e.target.value) || 0 })
-            }
+            onChange={(e) => setDraft({ ...draft, points: parseInt(e.target.value) || 0 })}
             className={field}
           />
         </div>

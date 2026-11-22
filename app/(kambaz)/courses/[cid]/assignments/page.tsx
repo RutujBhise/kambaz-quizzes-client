@@ -1,22 +1,35 @@
 "use client";
 
+import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { FaPlus, FaSearch } from "react-icons/fa";
 import AssignmentItem from "./AssignmentItem";
+import * as client from "../../client";
 import { useAssignmentsStore } from "../../../store/assignmentsStore";
 
 export default function Assignments() {
   const { cid } = useParams();
   const courseId = String(cid);
   const router = useRouter();
-  const allAssignments = useAssignmentsStore((state) => state.assignments);
+  const assignments = useAssignmentsStore((state) => state.assignments);
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
   const deleteAssignment = useAssignmentsStore((state) => state.deleteAssignment);
-  const assignments = allAssignments.filter((a) => a.course === courseId);
 
-  const confirmDelete = (aid: string, title: string) => {
-    if (window.confirm(`Are you sure you want to remove ${title}?`)) {
-      deleteAssignment(aid);
-    }
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setAssignments(await client.findAssignmentsForCourse(courseId));
+      } catch {
+        setAssignments([]);
+      }
+    };
+    load();
+  }, [courseId, setAssignments]);
+
+  const onDeleteAssignment = async (assignmentId: string, title: string) => {
+    if (!window.confirm(`Are you sure you want to remove ${title}?`)) return;
+    await client.deleteAssignment(assignmentId);
+    deleteAssignment(assignmentId);
   };
 
   return (
@@ -61,16 +74,18 @@ export default function Assignments() {
         </button>
       </h3>
       <ul id="wd-assignment-list" className="m-0 list-none p-0">
-        {assignments.map((assignment) => (
-          <AssignmentItem
-            key={assignment._id}
-            cid={courseId}
-            aid={assignment._id}
-            title={assignment.title}
-            details={`Multiple Modules | Not available until ${assignment.available} | Due ${assignment.due} | ${assignment.points} pts`}
-            onDelete={() => confirmDelete(assignment._id, assignment.title)}
-          />
-        ))}
+        {assignments
+          .filter((assignment) => assignment.course === courseId)
+          .map((assignment) => (
+            <AssignmentItem
+              key={assignment._id}
+              cid={courseId}
+              aid={assignment._id}
+              title={assignment.title}
+              details={`Multiple Modules | Not available until ${assignment.available} | Due ${assignment.due} | ${assignment.points} pts`}
+              onDelete={() => onDeleteAssignment(assignment._id, assignment.title)}
+            />
+          ))}
       </ul>
     </div>
   );
