@@ -5,8 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
-import { useEnrollmentsStore } from "../../store/enrollmentsStore";
+import * as client from "../client";
+import { useCoursesStore, type Course } from "../../store/coursesStore";
 import { useAccountContext } from "../../account/AccountContext";
 
 export default function CoursesLayout({
@@ -16,23 +16,41 @@ export default function CoursesLayout({
 }>) {
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
-  const courses = useCoursesStore((state) => state.courses);
-  const course = courses.find((c) => c._id === courseId);
+  const cachedCourses = useCoursesStore((state) => state.courses);
+  const [allCourses, setAllCourses] = useState<Course[]>([]);
+  const course =
+    cachedCourses.find((c) => c._id === courseId) ??
+    allCourses.find((c) => c._id === courseId);
   const [showCourseNav, setShowCourseNav] = useState(true);
+  const { currentUser } = useAccountContext();
+  const router = useRouter();
+  const [allowed, setAllowed] = useState(true);
+
+  // A refresh empties the cache, so read the course name from the server.
+  useEffect(() => {
+    if (cachedCourses.some((c) => c._id === courseId)) return;
+    client
+      .fetchAllCourses()
+      .then(setAllCourses)
+      .catch(() => setAllCourses([]));
+  }, [cachedCourses, courseId]);
 
   // Only users enrolled in this course may open it; signed-out visitors can still browse.
-  const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const router = useRouter();
-  const allowed =
-    !currentUser ||
-    enrollments.some(
-      (enrollment) =>
-        enrollment.user === currentUser._id && enrollment.course === courseId,
-    );
   useEffect(() => {
-    if (!allowed) router.push("/dashboard");
-  }, [allowed, router]);
+    if (!currentUser) {
+      setAllowed(true);
+      return;
+    }
+    client
+      .findMyCourses()
+      .then((myCourses: Course[]) => {
+        const enrolled = myCourses.some((c) => c._id === courseId);
+        setAllowed(enrolled);
+        if (!enrolled) router.push("/dashboard");
+      })
+      .catch(() => setAllowed(true));
+  }, [currentUser, courseId, router]);
+
   if (!allowed) return null;
 
   return (
