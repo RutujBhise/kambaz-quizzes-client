@@ -1,24 +1,37 @@
 import Link from "next/link";
 import Image from "next/image";
+import * as coursesClient from "../courses/client";
+import { useAccountContext } from "../account/AccountContext";
 import type { Course } from "../store/coursesStore";
 
 export default function CourseCard({
   course,
+  enrolledIds,
+  onChange,
   onEdit,
   onDelete,
-  signedIn,
-  enrolled,
-  onEnroll,
-  onUnenroll,
 }: {
   course: Course;
+  enrolledIds: string[];
+  onChange: () => Promise<void>;
   onEdit: () => void;
   onDelete: () => void;
-  signedIn: boolean;
-  enrolled: boolean;
-  onEnroll: () => void;
-  onUnenroll: () => void;
 }) {
+  const { currentUser } = useAccountContext();
+  const enrolled = currentUser ? enrolledIds.includes(course._id) : null;
+
+  const onEnroll = async () => {
+    if (!currentUser || enrolled) return;
+    await coursesClient.enrollIntoCourse(currentUser._id, course._id);
+    await onChange();
+  };
+
+  const onUnenroll = async () => {
+    if (!currentUser || !enrolled) return;
+    await coursesClient.unenrollFromCourse(currentUser._id, course._id);
+    await onChange();
+  };
+
   return (
     <div className="wd-dashboard-course w-[300px] max-w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
       <Link
@@ -39,60 +52,53 @@ export default function CourseCard({
           <p className="wd-dashboard-course-description m-0 mb-3 h-[100px] overflow-hidden text-sm text-neutral-600">
             {course.description}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+          >
+            Go
+          </button>
+          <button
+            type="button"
+            id="wd-edit-course-click"
+            className="ms-2 inline-flex items-center justify-center rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+            onClick={(event) => {
+              event.preventDefault();
+              onEdit();
+            }}
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            id="wd-delete-course-click"
+            className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
+            onClick={(event) => {
+              event.preventDefault();
+              onDelete();
+            }}
+          >
+            Delete
+          </button>
+          {enrolled !== null && (
             <button
               type="button"
-              className="inline-flex items-center justify-center rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-            >
-              Go
-            </button>
-            <button
-              type="button"
-              id="wd-edit-course-click"
-              className="inline-flex items-center justify-center rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+              id="wd-enrollment-click"
+              className={`ms-2 inline-flex items-center justify-center rounded px-3 py-1.5 text-sm font-medium text-white ${
+                enrolled ? "bg-red-600" : "bg-green-600"
+              }`}
               onClick={(event) => {
                 event.preventDefault();
-                onEdit();
+                if (enrolled) {
+                  onUnenroll();
+                } else {
+                  onEnroll();
+                }
               }}
             >
-              Edit
+              {enrolled ? "Unenroll" : "Enroll"}
             </button>
-            <button
-              type="button"
-              id="wd-delete-course-click"
-              className="inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
-              onClick={(event) => {
-                event.preventDefault();
-                onDelete();
-              }}
-            >
-              Delete
-            </button>
-            {signedIn &&
-              (enrolled ? (
-                <button
-                  type="button"
-                  className="wd-unenroll-course-click inline-flex items-center justify-center rounded bg-red-700 px-3 py-1.5 text-sm font-medium text-white"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    onUnenroll();
-                  }}
-                >
-                  Unenroll
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="wd-enroll-course-click inline-flex items-center justify-center rounded bg-green-600 px-3 py-1.5 text-sm font-medium text-white"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    onEnroll();
-                  }}
-                >
-                  Enroll
-                </button>
-              ))}
-          </div>
+          )}
         </div>
       </Link>
     </div>
