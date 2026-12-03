@@ -50,7 +50,7 @@ export default function AssignmentEditor() {
     } else {
       const updates = { ...draft, course: courseId };
       const saved = await client.updateAssignment(updates);
-      if (saved) updateAssignment(saved);
+      updateAssignment(saved && saved._id ? saved : updates);
     }
     router.push(listUrl);
   };

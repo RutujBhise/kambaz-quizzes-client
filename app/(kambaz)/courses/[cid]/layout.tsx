@@ -17,22 +17,22 @@ export default function CoursesLayout({
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
   const cachedCourses = useCoursesStore((state) => state.courses);
-  const [allCourses, setAllCourses] = useState<Course[]>([]);
+  const [fetchedCourse, setFetchedCourse] = useState<Course | null>(null);
   const course =
     cachedCourses.find((c) => c._id === courseId) ??
-    allCourses.find((c) => c._id === courseId);
+    (fetchedCourse?._id === courseId ? fetchedCourse : undefined);
   const [showCourseNav, setShowCourseNav] = useState(true);
   const { currentUser } = useAccountContext();
   const router = useRouter();
   const [allowed, setAllowed] = useState(true);
 
-  // A refresh empties the cache, so read the course name from the server.
+  // A refresh empties the cache, so read the course from the server.
   useEffect(() => {
     if (cachedCourses.some((c) => c._id === courseId)) return;
     client
-      .fetchAllCourses()
-      .then(setAllCourses)
-      .catch(() => setAllCourses([]));
+      .findCourseById(courseId)
+      .then(setFetchedCourse)
+      .catch(() => setFetchedCourse(null));
   }, [cachedCourses, courseId]);
 
   // Only users enrolled in this course may open it; signed-out visitors can still browse.

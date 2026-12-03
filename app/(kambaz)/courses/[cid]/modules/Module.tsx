@@ -9,7 +9,7 @@ export default function Module({ module }: { module: CourseModule }) {
   const onUpdateModule = async (changed: CourseModule) => {
     const updates = { ...changed, editing: undefined };
     const saved = await client.updateModule(updates);
-    updateModule({ ...(saved ?? changed), editing: false });
+    updateModule({ ...(saved && saved._id ? saved : changed), editing: false });
   };
 
   return (
