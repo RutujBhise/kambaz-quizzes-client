@@ -1,4 +1,5 @@
 import ModuleEditor from "./ModuleEditor";
+import FacultyOnly from "../../../account/FacultyOnly";
 
 export default function ModulesControls() {
   return (
@@ -15,14 +16,17 @@ export default function ModulesControls() {
       >
         View Progress
       </button>
-      <select
-        defaultValue="publish-all"
-        className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
-      >
-        <option value="publish-all">Publish All</option>
-        <option value="unpublish-all">Unpublish All</option>
-      </select>
-      <ModuleEditor />
+      <FacultyOnly>
+        <select
+          defaultValue="publish-all"
+          aria-label="Publish modules"
+          className="rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm"
+        >
+          <option value="publish-all">Publish All</option>
+          <option value="unpublish-all">Unpublish All</option>
+        </select>
+        <ModuleEditor />
+      </FacultyOnly>
     </div>
   );
 }

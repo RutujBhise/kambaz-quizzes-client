@@ -9,6 +9,7 @@ import {
   useAssignmentsStore,
   type Assignment,
 } from "../../../../store/assignmentsStore";
+import { useRole } from "../../../../account/useRole";
 
 const field = "w-full rounded border border-neutral-300 px-3 py-2";
 const label = "mb-1 block font-medium";
@@ -19,6 +20,7 @@ export default function AssignmentEditor() {
   const assignmentId = String(aid);
   const isNew = assignmentId === "new";
   const router = useRouter();
+  const { isFaculty } = useRole();
   const addAssignment = useAssignmentsStore((state) => state.addAssignment);
   const updateAssignment = useAssignmentsStore((state) => state.updateAssignment);
   const cached = useAssignmentsStore((state) =>
@@ -57,6 +59,7 @@ export default function AssignmentEditor() {
 
   return (
     <div id="wd-assignments-editor" className="max-w-3xl">
+      <fieldset disabled={!isFaculty} className="m-0 min-w-0 border-0 p-0">
       <div className="mb-4">
         <label htmlFor="wd-name" className={label}>
           Assignment Name
@@ -208,6 +211,7 @@ export default function AssignmentEditor() {
         <textarea id="wd-ai-editor-notes" rows={3} className={field} />
       </div>
 
+      </fieldset>
       <hr className="mb-4" />
       <div className="flex justify-end gap-2">
         <Link
@@ -215,16 +219,18 @@ export default function AssignmentEditor() {
           href={listUrl}
           className="rounded border border-neutral-300 bg-neutral-100 px-4 py-2 text-neutral-900 no-underline"
         >
-          Cancel
+          {isFaculty ? "Cancel" : "Back to assignments"}
         </Link>
-        <button
-          type="button"
-          id="wd-save"
-          onClick={save}
-          className="rounded bg-red-600 px-4 py-2 text-white"
-        >
-          Save
-        </button>
+        {isFaculty && (
+          <button
+            type="button"
+            id="wd-save"
+            onClick={save}
+            className="rounded bg-red-600 px-4 py-2 text-white"
+          >
+            Save
+          </button>
+        )}
       </div>
     </div>
   );
