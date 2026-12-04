@@ -21,10 +21,12 @@ export default function PeopleTable({
   users = [],
   fetchUsers,
   onRemove,
+  canOpenDetails = true,
 }: {
   users?: Person[];
   fetchUsers: () => void;
   onRemove?: (userId: string) => void;
+  canOpenDetails?: boolean;
 }) {
   const [showDetails, setShowDetails] = useState(false);
   const [showUserId, setShowUserId] = useState<string | null>(null);
@@ -55,19 +57,28 @@ export default function PeopleTable({
           {users.map((user) => (
             <tr key={user._id} className="odd:bg-neutral-50">
               <td className="wd-full-name p-2 text-nowrap">
-                <button
-                  type="button"
-                  className="inline-flex items-center text-left text-red-700 hover:underline"
-                  onClick={() => {
-                    setShowDetails(true);
-                    setShowUserId(user._id);
-                  }}
-                >
-                  <FaUserCircle className="me-2 inline text-3xl text-neutral-500" />
-                  <span className="wd-first-name">{user.firstName}</span>
-                  &nbsp;
-                  <span className="wd-last-name">{user.lastName}</span>
-                </button>
+                {canOpenDetails ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center text-left text-red-700 hover:underline"
+                    onClick={() => {
+                      setShowDetails(true);
+                      setShowUserId(user._id);
+                    }}
+                  >
+                    <FaUserCircle className="me-2 inline text-3xl text-neutral-500" />
+                    <span className="wd-first-name">{user.firstName}</span>
+                    &nbsp;
+                    <span className="wd-last-name">{user.lastName}</span>
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center">
+                    <FaUserCircle className="me-2 inline text-3xl text-neutral-500" />
+                    <span className="wd-first-name">{user.firstName}</span>
+                    &nbsp;
+                    <span className="wd-last-name">{user.lastName}</span>
+                  </span>
+                )}
               </td>
               <td className="wd-login-id p-2">{user.loginId}</td>
               <td className="wd-section p-2">{user.section}</td>
