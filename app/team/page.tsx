@@ -29,6 +29,15 @@ export default function TeamPage() {
           </a>
         </li>
       </ul>
+      <h2 className="mb-2 text-xl font-semibold">Documentation</h2>
+      <ul className="mb-6 list-disc pl-6">
+        <li>
+          <a id="wd-team-guide" href="https://github.com/RutujBhise/kambaz-quizzes-client/blob/main/docs/DESIGN_AND_USER_GUIDE.md" className="text-red-700 underline">
+            Design and user guide
+          </a>
+          : goals, architecture, design decisions, a user guide for faculty and students, and who built what
+        </li>
+      </ul>
       <Link href="/" className="text-red-700 underline">
         Back to the landing page
       </Link>
