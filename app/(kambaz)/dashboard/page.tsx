@@ -15,19 +15,28 @@ export default function Dashboard() {
   const [course, setCourse] = useState<Course>(emptyCourse);
   const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const [browsing, setBrowsing] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const { currentUser, isFaculty, isStudent } = useRole();
 
-  // Every course, plus the ids of the ones this user created or is enrolled in.
+  // Every course, plus the ids of the ones this user created or is enrolled in. The two requests are
+  // handled separately, so a failed "my courses" request never hides the list of all courses.
   const reload = useCallback(async () => {
     if (!currentUser) return;
+    let problem = "";
     try {
       setCourses(await client.fetchAllCourses());
+    } catch {
+      setCourses([]);
+      problem = "Courses could not be loaded. Check your connection and refresh the page.";
+    }
+    try {
       const mine: Course[] = await client.findMyCourses();
       setEnrolledIds(mine.map((item) => item._id));
     } catch {
-      setCourses([]);
       setEnrolledIds([]);
+      problem = problem || "We could not confirm that you are signed in. Please sign out and sign in again.";
     }
+    setLoadError(problem);
   }, [currentUser, setCourses]);
 
   useEffect(() => {
@@ -90,6 +99,12 @@ export default function Dashboard() {
         )}
       </div>
       <hr />
+
+      {loadError && (
+        <p id="wd-dashboard-error" role="alert" className="rounded bg-red-100 px-3 py-2 text-sm text-red-800">
+          {loadError}
+        </p>
+      )}
 
       {isFaculty && (
         <>
