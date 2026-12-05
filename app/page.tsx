@@ -83,8 +83,7 @@ export default function Landing() {
           Aerodynamics has its own list, starting with <b>Glider Week: Lift and Drag</b>.
         </p>
         <p className="mt-3 mb-0 text-sm text-neutral-700">
-          The server sleeps when nobody has used it for a while, so the first sign in can take up to a minute. Please
-          use Chrome or Firefox.
+          The server sleeps when nobody has used it for a while, so the first sign in can take up to a minute.
         </p>
       </section>
     </main>
