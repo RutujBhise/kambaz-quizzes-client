@@ -20,7 +20,18 @@ export default function KambazNavigation() {
   const pathname = usePathname() ?? "";
   const accountActive = pathname.includes("/account");
 
+  const mobileItems = [
+    { label: "Account", path: "/account", icon: FaRegCircleUser, active: accountActive },
+    ...LINKS.map((link) => ({
+      label: link.label,
+      path: link.path,
+      icon: link.icon,
+      active: link.label === "Courses" ? pathname.includes("/courses") : pathname.includes(link.path),
+    })),
+  ];
+
   return (
+    <>
     <nav
       id="wd-kambaz-navigation"
       className="fixed bottom-0 left-0 top-0 z-20 hidden w-[120px] bg-black md:block"
@@ -77,5 +88,26 @@ export default function KambazNavigation() {
         );
       })}
     </nav>
+    {/* On phones the sidebar is hidden, so the same links sit in a bar across the top. */}
+    <nav
+      id="wd-kambaz-mobile-navigation"
+      aria-label="Kambaz"
+      className="sticky top-0 z-30 flex overflow-x-auto bg-black md:hidden"
+    >
+      {mobileItems.map(({ label, path, icon: Icon, active }) => (
+        <Link
+          key={label}
+          href={path}
+          aria-current={active ? "page" : undefined}
+          className={`flex min-w-[4.5rem] shrink-0 flex-col items-center gap-1 px-2 py-2 text-xs no-underline ${
+            active ? "bg-white text-red-600" : "bg-black text-white"
+          }`}
+        >
+          <Icon aria-hidden="true" className={`text-2xl ${label === "Account" && !active ? "text-white" : "text-red-500"}`} />
+          {label}
+        </Link>
+      ))}
+    </nav>
+    </>
   );
 }
