@@ -47,19 +47,21 @@ A quiz's points are never stored. The server adds up the question points each ti
 
 ## 4. Design decisions
 
-**Grading happens on the server.** The grading rules live in one file on the server. Students' attempts and the faculty preview both use them, so a preview score always matches what a student would get. The preview simply never saves.
+**Roles are checked on the screen and on the server.** A small `useRole` hook and a `FacultyOnly` wrapper hide editing controls from students on the Dashboard, Modules, Assignments, People, Home, and quiz pages, so students see the same pages read only. On the server, every quiz route that creates or changes a quiz checks the role too. The older course routes from the assignments rely on the screens alone, which section 7 lists as a next step.
 
-**Students never receive answers.** Before the server sends a quiz to a student, it removes which choice is correct, the true or false answer, the accepted blanks, and the access code, and it shuffles the choices when Shuffle Answers is on. Correct answers come back only in a student's results, and only when Show Correct Answers allows it: immediately, after the due date, or never.
+**Taking a quiz is one component.** The same quiz taker runs the faculty preview and the student quiz, so faculty see exactly what students will see. It applies the quiz settings while the student works: one question at a time with Previous and Next, locking each question once the student moves on, the countdown timer that submits the quiz when time runs out, and a warning before submitting with unanswered questions. Answers stay in the browser until Submit, so a student never leaves a half-graded attempt behind.
 
-**Rules are enforced in two places.** The screens hide what a user should not use, such as a Start button after the last attempt. The server checks the same rules again on every request: publishing, the availability window, the access code, and attempts left. Hiding a button makes the site easy to use; the server check is what actually protects it.
+**The server grades and protects every quiz.** Grading lives in one file on the server, and both student attempts and the faculty preview use it, so a preview score always matches a real one; the preview simply never saves. Before a quiz reaches a student, the server removes which answers are correct and the access code, and shuffles the choices when Shuffle Answers is on. Every submission is checked again: the quiz must be published and open, the access code must match, and the student must have attempts left.
 
-**Roles are checked the same way.** A small `useRole` hook and a `FacultyOnly` wrapper hide editing controls from students on the Dashboard, Modules, Assignments, People, Home, and quiz pages. On the server, every quiz route that creates or changes a quiz checks the role too. The older course routes from the assignments rely on the screens alone, which section 7 lists as a next step.
+**Quiz details and questions save separately.** The Details tab saves only the quiz settings and the Questions tab saves only the questions. If both tabs saved the whole quiz, editing details in one tab could quietly overwrite questions added in the other. The editor starts from the defaults in the project document (for example a 20 minute time limit and one question at a time), and Save and Save and Publish are separate buttons, so nobody publishes by accident.
+
+**Questions are checked before they are kept.** The questions editor will not keep a question that cannot be graded: a multiple choice question needs at least two filled-in answers with exactly one marked correct, and a fill in the blank question needs at least one accepted answer. Edits stay local until Update Question, and Cancel throws them away, so a half-written question never reaches the quiz. Changing a question's type keeps its title, points, and text, and fill in the blank answers match without regard to case unless the faculty member asks for exact capitalization.
+
+**The quiz list shows what the server enforces.** The list uses the same availability rule as the server, so what a student reads there (Available, Closed, or Not available until a date) matches what the server will accept. The project document says a quiz is Closed after the Available date; we read that as a typo for the Until date, because otherwise a quiz would close the moment it opened, and that matches Canvas. Unpublished quizzes never reach students at all, because the server leaves them out rather than the screen hiding them.
+
+**Shared pieces instead of copies.** The rich text editor is used for quiz descriptions and every question. The quiz taker is shared by the preview and the student quiz, and the answer review, with green checks and red crosses, is shared by the preview results and the student results. Rich text is sanitized with DOMPurify in the browser before it is shown, so a quiz can never run a script.
 
 **Dates are stored in UTC.** The date pickers in the browser work in local time, so the client converts to and from UTC at the edges. A quiz therefore opens and closes at the same moment for everyone.
-
-**Availability wording.** The project document says a quiz is Closed when the current date is after the Available date. We read that as a typo for the Until date, because otherwise a quiz would close the moment it opened, and that matches how Canvas behaves.
-
-**Shared pieces instead of copies.** The rich text editor is used for quiz descriptions and every question. The quiz taker is used by both the faculty preview and the student quiz. The answer review, with green checks and red crosses, is used by both the preview results and the student results. Rich text is sanitized with DOMPurify in the browser before it is shown, so a quiz can never run a script.
 
 **Accessibility and phones.** Every field has a label, the quiz menu works from the keyboard and closes with Escape, correct and incorrect answers show an icon and a word instead of color alone, and status messages are announced to screen readers. On phones, a bar across the top replaces the sidebar, and the menu button beside the course name opens the course menu.
 
@@ -98,9 +100,11 @@ The server sleeps when idle, so the first sign in can take up to a minute. The s
 
 ## 6. Who built what
 
-- **Rutuj Rajesh Bhise:** the quiz and attempt API with server-side grading and its security rules, the quiz list, the results screen and shared answer review, deployment on Vercel, Render, and Atlas, routing the API through the site so sign in works on phones and in Safari, the landing and team pages, and the demo data.
-- **Manas Suresh Salian:** roles at sign up, the Dashboard for faculty and students with enrolling, faculty-only editing across the course pages, the rich text editor, the quiz details screen, the details editor, and menus that work on phones.
-- **Shriya Mandala:** the questions editor with all three question types, the shared quiz taker (one question at a time, locking, the timer), the faculty preview, and taking a quiz.
+Each of us owned one slice of the project from start to finish, reviewed the others' pull requests, and tested screens we did not build.
+
+- **Rutuj Rajesh Bhise** built the server side of quizzes: the quiz and attempt API, grading on the server, and the rules that keep answers away from students. On the client he built the quiz list and the results screen with its answer review, and he deployed the project on Vercel, Render, and Atlas, including the change that made signing in work on phones.
+- **Manas Suresh Salian** built everything that depends on who is signed in: choosing a role at sign up, the Dashboard for faculty and students with enrolling, and read-only course pages for students. He also built the quiz details screen, the details editor with every quiz setting, the rich text editor used across the quiz pages, and the menus that work on phones.
+- **Shriya Mandala** built how quizzes are written and taken: the questions editor for multiple choice, true or false, and fill in the blank questions, with checks that stop a question from being kept until it can be graded. She also built the quiz taker behind both the faculty preview and the student quiz, with access codes, one question at a time, locking, and the timer that submits the quiz.
 
 ## 7. Limits and next steps
 
