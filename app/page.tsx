@@ -1,5 +1,6 @@
 import "./(kambaz)/kambaz.css";
 import Link from "next/link";
+import { REPOS, TEAM } from "./team/team";
 
 const DEMO_ACCOUNTS = [
   { role: "Faculty", name: "Dr. Lyra Okafor", username: "dr_okafor", password: "launchpad42", courses: "Rocket Propulsion, Aerodynamics" },
@@ -21,6 +22,30 @@ export default function Landing() {
         Our final project for CS 5610 Web Development: Kambaz, our learning management system, extended
         with quizzes that faculty build and students take.
       </p>
+      <section aria-labelledby="wd-landing-team-title" className="mb-6 rounded-lg border border-neutral-300 p-4">
+        <h2 id="wd-landing-team-title" className="mb-2 text-xl font-semibold">
+          Team
+        </h2>
+        <ul id="wd-landing-members" className="mb-3 list-disc pl-6">
+          {TEAM.map((member) => (
+            <li key={member.name}>
+              {member.name}, {member.section}
+            </li>
+          ))}
+        </ul>
+        <p className="m-0">
+          Front end repository:{" "}
+          <a id="wd-landing-client-repo" href={REPOS.client} className="text-red-700 underline">
+            {REPOS.client}
+          </a>
+        </p>
+        <p className="m-0">
+          Server repository:{" "}
+          <a id="wd-landing-server-repo" href={REPOS.server} className="text-red-700 underline">
+            {REPOS.server}
+          </a>
+        </p>
+      </section>
       <ul className="mb-8 space-y-3 text-lg">
         <li>
           <Link id="wd-landing-team" href="/team" className="text-red-700 underline">
