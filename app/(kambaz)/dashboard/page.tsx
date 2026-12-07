@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CourseCard from "./CourseCard";
 import * as client from "../courses/client";
@@ -16,7 +16,13 @@ export default function Dashboard() {
   const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const [browsing, setBrowsing] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [status, setStatus] = useState("");
+  const formRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   const { currentUser, isFaculty, isStudent } = useRole();
+
+  // The form edits an existing course once Edit is clicked on its card; otherwise it adds a new one.
+  const editing = course._id !== emptyCourse._id;
 
   // Every course, plus the ids of the ones this user created or is enrolled in. The two requests are
   // handled separately, so a failed "my courses" request never hides the list of all courses.
@@ -57,19 +63,49 @@ export default function Dashboard() {
     );
   }
 
-  const onAddCourse = async () => {
-    await client.createCourse(course);
+  const startEditing = (selected: Course) => {
+    setCourse(selected);
+    setStatus(`Editing ${selected.name}. Change the fields, then click Update.`);
+    // Bring the form into view and put the cursor in the name field, even when the page is scrolled down.
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      nameRef.current?.focus();
+    });
+  };
+  const cancelEditing = () => {
     setCourse(emptyCourse);
-    await reload();
+    setStatus("");
+  };
+  const onAddCourse = async () => {
+    try {
+      await client.createCourse(course);
+      setCourse(emptyCourse);
+      await reload();
+      setStatus(`${course.name} was added.`);
+    } catch {
+      setStatus("The course could not be added. Check that you are still signed in.");
+    }
   };
   const onUpdateCourse = async () => {
-    await client.updateCourse(course);
-    await reload();
+    try {
+      await client.updateCourse(course);
+      setCourse(emptyCourse);
+      await reload();
+      setStatus(`${course.name} was updated.`);
+    } catch {
+      setStatus("The course could not be updated. Check that you are still signed in.");
+    }
   };
-  const onDeleteCourse = async (courseId: string) => {
-    if (!window.confirm("Delete this course?")) return;
-    await client.deleteCourse(courseId);
-    await reload();
+  const onDeleteCourse = async (target: Course) => {
+    if (!window.confirm(`Delete ${target.name}?`)) return;
+    try {
+      await client.deleteCourse(target._id);
+      if (course._id === target._id) setCourse(emptyCourse);
+      await reload();
+      setStatus(`${target.name} was deleted.`);
+    } catch {
+      setStatus("The course could not be deleted. Check that you are still signed in.");
+    }
   };
   const onEnroll = async (courseId: string) => {
     await client.enrollIntoCourse(currentUser._id, courseId);
@@ -108,56 +144,79 @@ export default function Dashboard() {
 
       {isFaculty && (
         <>
-          <h5 className="flex flex-wrap items-center gap-2">
-            New Course
-            <button
-              type="button"
-              className="rounded border-0 bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-              id="wd-add-new-course-click"
-              onClick={onAddCourse}
-            >
-              Add
-            </button>
-            <button
-              type="button"
-              className="rounded border-0 bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-              id="wd-update-course-click"
-              onClick={onUpdateCourse}
-            >
-              Update
-            </button>
-          </h5>
-          <input
-            aria-label="Course name"
-            className={`mt-2 ${field}`}
-            value={course.name}
-            onChange={(e) => setCourse({ ...course, name: e.target.value })}
-            id="wd-course-name"
-          />
-          <textarea
-            aria-label="Course description"
-            className={field}
-            rows={3}
-            value={course.description}
-            onChange={(e) => setCourse({ ...course, description: e.target.value })}
-            id="wd-course-description"
-          />
-          <input
-            aria-label="Course number"
-            className={field}
-            value={course.number}
-            onChange={(e) => setCourse({ ...course, number: e.target.value })}
-            id="wd-course-number"
-            placeholder="Course number"
-          />
-          <input
-            aria-label="Start date"
-            type="date"
-            className={`mb-3 ${field}`}
-            value={course.startDate}
-            onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
-            id="wd-course-start-date"
-          />
+          <div
+            ref={formRef}
+            id="wd-course-form"
+            className={`scroll-mt-4 ${editing ? "rounded-lg border-2 border-yellow-400 bg-yellow-50 p-3" : ""}`}
+          >
+            <h5 className="flex flex-wrap items-center gap-2">
+              {editing ? `Edit Course: ${course.name || "Untitled"}` : "New Course"}
+              {editing ? (
+                <>
+                  <button
+                    type="button"
+                    className="rounded border-0 bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+                    id="wd-update-course-click"
+                    onClick={onUpdateCourse}
+                  >
+                    Update
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded border border-neutral-400 bg-white px-3 py-1.5 text-sm"
+                    id="wd-cancel-course-edit"
+                    onClick={cancelEditing}
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="rounded border-0 bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+                  id="wd-add-new-course-click"
+                  onClick={onAddCourse}
+                >
+                  Add
+                </button>
+              )}
+            </h5>
+            <input
+              ref={nameRef}
+              aria-label="Course name"
+              className={`mt-2 ${field}`}
+              value={course.name}
+              onChange={(e) => setCourse({ ...course, name: e.target.value })}
+              id="wd-course-name"
+            />
+            <textarea
+              aria-label="Course description"
+              className={field}
+              rows={3}
+              value={course.description}
+              onChange={(e) => setCourse({ ...course, description: e.target.value })}
+              id="wd-course-description"
+            />
+            <input
+              aria-label="Course number"
+              className={field}
+              value={course.number}
+              onChange={(e) => setCourse({ ...course, number: e.target.value })}
+              id="wd-course-number"
+              placeholder="Course number"
+            />
+            <input
+              aria-label="Start date"
+              type="date"
+              className={`mb-1 ${field}`}
+              value={course.startDate}
+              onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
+              id="wd-course-start-date"
+            />
+          </div>
+          <p role="status" id="wd-course-status" className="m-0 my-2 min-h-5 text-sm text-neutral-800">
+            {status}
+          </p>
           <hr />
         </>
       )}
@@ -188,8 +247,8 @@ export default function Dashboard() {
               canOpen={isFaculty || enrolled}
               canEdit={isFaculty}
               enrolled={isStudent ? enrolled : null}
-              onEdit={() => setCourse(c)}
-              onDelete={() => onDeleteCourse(c._id)}
+              onEdit={() => startEditing(c)}
+              onDelete={() => onDeleteCourse(c)}
               onEnroll={() => onEnroll(c._id)}
               onUnenroll={() => onUnenroll(c._id)}
             />
